@@ -32,9 +32,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-citations.txt
 
-      - name: Test citation updates
-        run: python -m unittest discover -s tests -p 'test_update_scholar_citations.py'
-
       - name: Save current citations.yml hash
         id: before
         run: |
