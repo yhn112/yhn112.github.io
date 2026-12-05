@@ -7,9 +7,12 @@ from datetime import datetime
 from scholarly import scholarly
 
 
-def load_scholar_user_id() -> str:
+CONFIG_FILE: str = "_data/socials.yml"
+OUTPUT_FILE: str = "_data/citations.yml"
+
+
+def load_scholar_user_id(config_file: str = CONFIG_FILE) -> str:
     """Load the Google Scholar user ID from the configuration file."""
-    config_file = "_data/socials.yml"
     if not os.path.exists(config_file):
         print(
             f"Configuration file {config_file} not found. Please ensure the file exists and contains your Google Scholar user ID."
@@ -18,10 +21,10 @@ def load_scholar_user_id() -> str:
     try:
         with open(config_file, "r") as f:
             config = yaml.safe_load(f)
-        scholar_user_id = config.get("scholar_userid")
+        scholar_user_id = (config or {}).get("scholar_userid")
         if not scholar_user_id:
             print(
-                "No 'scholar_userid' found in the configuration file. Please add 'scholar_userid' to _data/socials.yml."
+                f"No 'scholar_userid' found in the configuration file. Please add 'scholar_userid' to {config_file}."
             )
             sys.exit(1)
         return scholar_user_id
@@ -32,20 +35,24 @@ def load_scholar_user_id() -> str:
         sys.exit(1)
 
 
-SCHOLAR_USER_ID: str = load_scholar_user_id()
-OUTPUT_FILE: str = "_data/citations.yml"
-
-
-def get_scholar_citations() -> None:
+def get_scholar_citations(
+    scholar_user_id: str | None = None,
+    output_file: str | None = None,
+) -> None:
     """Fetch and update Google Scholar citation data."""
-    print(f"Fetching citations for Google Scholar ID: {SCHOLAR_USER_ID}")
+    if scholar_user_id is None:
+        scholar_user_id = load_scholar_user_id()
+    if output_file is None:
+        output_file = OUTPUT_FILE
+
+    print(f"Fetching citations for Google Scholar ID: {scholar_user_id}")
     today = datetime.now().strftime("%Y-%m-%d")
     existing_data = None
 
     # Check if the output file was already updated today
-    if os.path.exists(OUTPUT_FILE):
+    if os.path.exists(output_file):
         try:
-            with open(OUTPUT_FILE, "r") as f:
+            with open(output_file, "r") as f:
                 existing_data = yaml.safe_load(f)
             if (
                 existing_data
@@ -58,7 +65,7 @@ def get_scholar_citations() -> None:
                     return
         except Exception as e:
             print(
-                f"Warning: Could not read existing citation data from {OUTPUT_FILE}: {e}. The file may be missing or corrupted."
+                f"Warning: Could not read existing citation data from {output_file}: {e}. The file may be missing or corrupted."
             )
 
     citation_data = {"metadata": {"last_updated": today}, "papers": {}}
@@ -66,22 +73,22 @@ def get_scholar_citations() -> None:
     scholarly.set_timeout(15)
     scholarly.set_retries(3)
     try:
-        author = scholarly.search_author_id(SCHOLAR_USER_ID)
+        author = scholarly.search_author_id(scholar_user_id)
         author_data = scholarly.fill(author)
     except Exception as e:
         print(
-            f"Error fetching author data from Google Scholar for user ID '{SCHOLAR_USER_ID}': {e}. Please check your internet connection and Scholar user ID."
+            f"Error fetching author data from Google Scholar for user ID '{scholar_user_id}': {e}. Please check your internet connection and Scholar user ID."
         )
         sys.exit(1)
 
     if not author_data:
         print(
-            f"Could not fetch author data for user ID '{SCHOLAR_USER_ID}'. Please verify the Scholar user ID and try again."
+            f"Could not fetch author data for user ID '{scholar_user_id}'. Please verify the Scholar user ID and try again."
         )
         sys.exit(1)
 
     if "publications" not in author_data:
-        print(f"No publications found in author data for user ID '{SCHOLAR_USER_ID}'.")
+        print(f"No publications found in author data for user ID '{scholar_user_id}'.")
         sys.exit(1)
 
     for pub in author_data["publications"]:
@@ -115,12 +122,12 @@ def get_scholar_citations() -> None:
         return
 
     try:
-        with open(OUTPUT_FILE, "w") as f:
+        with open(output_file, "w") as f:
             yaml.dump(citation_data, f, width=1000, sort_keys=True)
-        print(f"Citation data saved to {OUTPUT_FILE}")
+        print(f"Citation data saved to {output_file}")
     except Exception as e:
         print(
-            f"Error writing citation data to {OUTPUT_FILE}: {e}. Please check file permissions and disk space."
+            f"Error writing citation data to {output_file}: {e}. Please check file permissions and disk space."
         )
         sys.exit(1)
 
