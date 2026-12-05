@@ -18,6 +18,7 @@ class CitationUpdateTests(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.output = Path(self.directory.name) / "citations.yml"
+        self.config = Path(self.directory.name) / "socials.yml"
         self.author = {
             "publications": [
                 {
@@ -27,9 +28,6 @@ class CitationUpdateTests(unittest.TestCase):
                 }
             ]
         }
-        output_patch = patch.object(citations, "OUTPUT_FILE", str(self.output))
-        output_patch.start()
-        self.addCleanup(output_patch.stop)
         scholar_patch = patch.object(citations, "scholarly")
         self.scholar = scholar_patch.start()
         self.addCleanup(scholar_patch.stop)
@@ -51,8 +49,21 @@ class CitationUpdateTests(unittest.TestCase):
             )
         )
 
+    def test_load_scholar_user_id_reads_config_and_fails_when_missing(self):
+        with self.assertRaises(SystemExit) as missing:
+            citations.load_scholar_user_id(str(self.config))
+        self.assertEqual(missing.exception.code, 1)
+
+        self.config.write_text(yaml.safe_dump({"github_username": "example"}))
+        with self.assertRaises(SystemExit) as absent:
+            citations.load_scholar_user_id(str(self.config))
+        self.assertEqual(absent.exception.code, 1)
+
+        self.config.write_text(yaml.safe_dump({"scholar_userid": "example-id"}))
+        self.assertEqual(citations.load_scholar_user_id(str(self.config)), "example-id")
+
     def test_first_run_creates_citation_file(self):
-        citations.get_scholar_citations()
+        citations.get_scholar_citations(scholar_user_id="author", output_file=str(self.output))
 
         result = yaml.safe_load(self.output.read_text())
         self.assertEqual(result["papers"]["author:paper"]["citations"], 648)
@@ -60,7 +71,7 @@ class CitationUpdateTests(unittest.TestCase):
     def test_updated_count_replaces_previous_count(self):
         self.write_existing_data(513)
 
-        citations.get_scholar_citations()
+        citations.get_scholar_citations(scholar_user_id="author", output_file=str(self.output))
 
         result = yaml.safe_load(self.output.read_text())
         self.assertEqual(result["papers"]["author:paper"]["citations"], 648)
@@ -69,7 +80,7 @@ class CitationUpdateTests(unittest.TestCase):
         self.write_existing_data(648)
         original = self.output.read_bytes()
 
-        citations.get_scholar_citations()
+        citations.get_scholar_citations(scholar_user_id="author", output_file=str(self.output))
 
         self.assertEqual(self.output.read_bytes(), original)
 
@@ -79,7 +90,7 @@ class CitationUpdateTests(unittest.TestCase):
         self.scholar.search_author_id.side_effect = RuntimeError("Fetch failed")
 
         with self.assertRaises(SystemExit) as error:
-            citations.get_scholar_citations()
+            citations.get_scholar_citations(scholar_user_id="author", output_file=str(self.output))
 
         self.assertEqual(error.exception.code, 1)
         self.assertEqual(self.output.read_bytes(), original)
