@@ -1,12 +1,12 @@
 metadata:
-  last_updated: '2026-11-25'
+  last_updated: '2026-12-07'
 papers:
   LRKQhcYAAAAJ:2osOgNQ5qMEC:
     citations: 18
     title: Training Transformers Together
     year: '2022'
   LRKQhcYAAAAJ:9yKSN-GCB0IC:
-    citations: 120
+    citations: 121
     title: 'Swarm parallelism: Training large models can be surprisingly communication-efficient'
     year: '2023'
   LRKQhcYAAAAJ:LkGwnXOMwfcC:
@@ -14,7 +14,7 @@ papers:
     title: "Query\u2013Key Ensembles for Mathematical Reasoning Verification"
     year: Unknown Year
   LRKQhcYAAAAJ:UeHWp8X0CEIC:
-    citations: 737
+    citations: 757
     title: 'A critical look at the evaluation of GNNs under heterophily: Are we really making progress?'
     year: '2023'
   LRKQhcYAAAAJ:WF5omc3nYNoC:
@@ -38,7 +38,7 @@ papers:
     title: Distributed methods with compressed communication for solving variational inequalities, with theoretical guarantees
     year: '2022'
   LRKQhcYAAAAJ:u-x6o8ySG0sC:
-    citations: 28
+    citations: 29
     title: Secure distributed training at scale
     year: '2022'
   LRKQhcYAAAAJ:u5HHmVD_uO8C:
